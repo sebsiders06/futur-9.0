@@ -1017,7 +1017,14 @@
           body: JSON.stringify({ nom: nom, email: email, message: message })
         })
           .then(function (res) {
-            return res.json().then(function (data) {
+            return res.text().then(function (text) {
+              var data;
+              try {
+                data = text ? JSON.parse(text) : {};
+              } catch (_) {
+                if (!res.ok) throw new Error('service_indisponible');
+                throw new Error('Réponse invalide.');
+              }
               if (!res.ok) throw new Error(data.message || 'Erreur lors de l\'envoi.');
               return data;
             });
@@ -1027,7 +1034,11 @@
             form.reset();
           })
           .catch(function (err) {
-            showMessage(err.message || 'Une erreur est survenue. Réessayez ou contactez-nous par téléphone.', true);
+            var msg = err.message || 'Une erreur est survenue. Réessayez ou contactez-nous par téléphone.';
+            if (err.message === 'service_indisponible' || err.message === 'Failed to fetch') {
+              msg = 'Le formulaire n\'est pas disponible sur cette version du site. Contactez-nous par email : philippe.clemente@orange.fr ou par téléphone.';
+            }
+            showMessage(msg, true);
           })
           .finally(function () {
             submitBtn.disabled = false;
